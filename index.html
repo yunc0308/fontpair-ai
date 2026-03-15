@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FontPair AI — 폰트 페어링 추천</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>
+  :root {
+    --bg: #0a0a0b;
+    --surface: #141416;
+    --surface2: #1c1c20;
+    --border: #2a2a30;
+    --text: #e8e8ec;
+    --text2: #9898a0;
+    --accent: #6c5ce7;
+    --accent2: #a29bfe;
+    --gradient: linear-gradient(135deg, #6c5ce7, #a29bfe);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, sans-serif;
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 60px 24px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 56px;
+  }
+
+  .logo {
+    font-size: 14px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent2);
+    margin-bottom: 16px;
+  }
+
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    letter-spacing: -1px;
+    margin-bottom: 12px;
+    background: var(--gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .subtitle {
+    color: var(--text2);
+    font-size: 16px;
+  }
+
+  .selector-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    margin-bottom: 40px;
+  }
+
+  .selector-row {
+    display: flex;
+    gap: 16px;
+    align-items: end;
+    flex-wrap: wrap;
+  }
+
+  .field {
+    flex: 1;
+    min-width: 200px;
+  }
+
+  .field label {
+    display: block;
+    font-size: 13px;
+    color: var(--text2);
+    margin-bottom: 8px;
+    letter-spacing: 0.5px;
+  }
+
+  select {
+    width: 100%;
+    padding: 12px 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 15px;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%239898a0' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    transition: border-color 0.2s;
+  }
+
+  select:hover, select:focus {
+    border-color: var(--accent);
+    outline: none;
+  }
+
+  .btn {
+    padding: 12px 28px;
+    background: var(--gradient);
+    border: none;
+    border-radius: 10px;
+    color: white;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    white-space: nowrap;
+  }
+
+  .btn:hover { opacity: 0.9; }
+  .btn:active { transform: scale(0.98); }
+
+  .results {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .pair-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    transition: border-color 0.3s;
+    animation: fadeUp 0.4s ease-out both;
+  }
+
+  .pair-card:nth-child(1) { animation-delay: 0.05s; }
+  .pair-card:nth-child(2) { animation-delay: 0.15s; }
+  .pair-card:nth-child(3) { animation-delay: 0.25s; }
+
+  .pair-card:hover {
+    border-color: var(--accent);
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .pair-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .pair-rank {
+    font-size: 12px;
+    color: var(--accent2);
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .pair-names {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .font-tag {
+    padding: 4px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .font-tag.heading {
+    background: rgba(108, 92, 231, 0.15);
+    color: var(--accent2);
+  }
+
+  .font-tag.body {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text2);
+  }
+
+  .pair-plus {
+    color: var(--text2);
+    font-size: 14px;
+  }
+
+  .pair-preview {
+    padding: 32px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .preview-heading {
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    line-height: 1.3;
+  }
+
+  .preview-body {
+    font-size: 15px;
+    line-height: 1.8;
+    color: var(--text2);
+  }
+
+  .pair-reason {
+    padding: 20px 24px;
+    display: flex;
+    gap: 10px;
+    align-items: start;
+  }
+
+  .reason-icon {
+    font-size: 16px;
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+
+  .reason-text {
+    font-size: 14px;
+    color: var(--text2);
+    line-height: 1.6;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 80px 24px;
+    color: var(--text2);
+  }
+
+  .empty-state .icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+    opacity: 0.3;
+  }
+
+  .loading {
+    text-align: center;
+    padding: 60px;
+  }
+
+  .loading-dots span {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent2);
+    margin: 0 4px;
+    animation: bounce 1.2s infinite;
+  }
+
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes bounce {
+    0%, 80%, 100% { transform: scale(0.6); opacity: 0.3; }
+    40% { transform: scale(1); opacity: 1; }
+  }
+
+  .loading-text {
+    margin-top: 16px;
+    color: var(--text2);
+    font-size: 14px;
+  }
+
+  @media (max-width: 600px) {
+    h1 { font-size: 28px; }
+    .selector-row { flex-direction: column; }
+    .btn { width: 100%; }
+    .container { padding: 40px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="logo">FontPair AI</div>
+    <h1>완벽한 폰트 조합 찾기</h1>
+    <p class="subtitle">폰트를 선택하면 어울리는 페어링을 추천해드려요</p>
+  </header>
+
+  <div class="selector-section">
+    <div class="selector-row">
+      <div class="field">
+        <label>폰트 선택</label>
+        <select id="fontSelect">
+          <option value="">폰트를 선택하세요</option>
+          <optgroup label="영문 — Serif">
+            <option value="Playfair Display">Playfair Display</option>
+            <option value="Lora">Lora</option>
+            <option value="Merriweather">Merriweather</option>
+            <option value="EB Garamond">EB Garamond</option>
+            <option value="Cormorant Garamond">Cormorant Garamond</option>
+            <option value="Libre Baskerville">Libre Baskerville</option>
+            <option value="DM Serif Display">DM Serif Display</option>
+            <option value="Fraunces">Fraunces</option>
+          </optgroup>
+          <optgroup label="영문 — Sans-serif">
+            <option value="Inter">Inter</option>
+            <option value="Roboto">Roboto</option>
+            <option value="Open Sans">Open Sans</option>
+            <option value="Montserrat">Montserrat</option>
+            <option value="Poppins">Poppins</option>
+            <option value="Raleway">Raleway</option>
+            <option value="Work Sans">Work Sans</option>
+            <option value="DM Sans">DM Sans</option>
+            <option value="Space Grotesk">Space Grotesk</option>
+            <option value="Sora">Sora</option>
+          </optgroup>
+          <optgroup label="영문 — Display / Mono">
+            <option value="Bebas Neue">Bebas Neue</option>
+            <option value="JetBrains Mono">JetBrains Mono</option>
+            <option value="Fira Code">Fira Code</option>
+            <option value="Space Mono">Space Mono</option>
+          </optgroup>
+          <optgroup label="한글 — 고딕">
+            <option value="Noto Sans KR">Noto Sans KR (본고딕)</option>
+            <option value="Pretendard">Pretendard</option>
+            <option value="Spoqa Han Sans Neo">Spoqa Han Sans Neo</option>
+            <option value="IBM Plex Sans KR">IBM Plex Sans KR</option>
+            <option value="Gothic A1">Gothic A1</option>
+          </optgroup>
+          <optgroup label="한글 — 명조">
+            <option value="Noto Serif KR">Noto Serif KR (본명조)</option>
+            <option value="Nanum Myeongjo">Nanum Myeongjo</option>
+          </optgroup>
+          <optgroup label="한글 — 손글씨 / 특수">
+            <option value="Nanum Pen Script">Nanum Pen Script</option>
+            <option value="Gamja Flower">Gamja Flower</option>
+            <option value="Gowun Batang">Gowun Batang</option>
+            <option value="Gowun Dodum">Gowun Dodum</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="field">
+        <label>용도</label>
+        <select id="useCase">
+          <option value="web">웹사이트</option>
+          <option value="app">앱 UI</option>
+          <option value="blog">블로그 / 매거진</option>
+          <option value="brand">브랜딩</option>
+          <option value="poster">포스터 / 인쇄물</option>
+        </select>
+      </div>
+      <button class="btn" onclick="recommend()">추천받기</button>
+    </div>
+  </div>
+
+  <div id="results" class="results">
+    <div class="empty-state">
+      <div class="icon">Aa</div>
+      <p>폰트를 선택하고 추천받기를 눌러보세요</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const FONT_DATA = {
+  // English Serif
+  "Playfair Display": { type: "serif", lang: "en", weight: "bold", mood: ["elegant", "classic", "editorial"], contrast: "high", category: "display" },
+  "Lora": { type: "serif", lang: "en", weight: "medium", mood: ["warm", "readable", "classic"], contrast: "medium", category: "text" },
+  "Merriweather": { type: "serif", lang: "en", weight: "medium", mood: ["readable", "sturdy", "warm"], contrast: "medium", category: "text" },
+  "EB Garamond": { type: "serif", lang: "en", weight: "light", mood: ["elegant", "classic", "refined"], contrast: "medium", category: "text" },
+  "Cormorant Garamond": { type: "serif", lang: "en", weight: "light", mood: ["elegant", "delicate", "refined"], contrast: "high", category: "display" },
+  "Libre Baskerville": { type: "serif", lang: "en", weight: "medium", mood: ["classic", "reliable", "editorial"], contrast: "medium", category: "text" },
+  "DM Serif Display": { type: "serif", lang: "en", weight: "bold", mood: ["modern", "editorial", "bold"], contrast: "high", category: "display" },
+  "Fraunces": { type: "serif", lang: "en", weight: "medium", mood: ["playful", "warm", "modern"], contrast: "high", category: "display" },
+
+  // English Sans
+  "Inter": { type: "sans", lang: "en", weight: "medium", mood: ["clean", "modern", "neutral"], contrast: "low", category: "text" },
+  "Roboto": { type: "sans", lang: "en", weight: "medium", mood: ["modern", "neutral", "versatile"], contrast: "low", category: "text" },
+  "Open Sans": { type: "sans", lang: "en", weight: "medium", mood: ["friendly", "readable", "neutral"], contrast: "low", category: "text" },
+  "Montserrat": { type: "sans", lang: "en", weight: "bold", mood: ["geometric", "modern", "bold"], contrast: "low", category: "display" },
+  "Poppins": { type: "sans", lang: "en", weight: "medium", mood: ["geometric", "friendly", "modern"], contrast: "low", category: "text" },
+  "Raleway": { type: "sans", lang: "en", weight: "light", mood: ["elegant", "thin", "modern"], contrast: "low", category: "display" },
+  "Work Sans": { type: "sans", lang: "en", weight: "medium", mood: ["clean", "workhorse", "modern"], contrast: "low", category: "text" },
+  "DM Sans": { type: "sans", lang: "en", weight: "medium", mood: ["geometric", "clean", "modern"], contrast: "low", category: "text" },
+  "Space Grotesk": { type: "sans", lang: "en", weight: "medium", mood: ["techy", "modern", "geometric"], contrast: "low", category: "text" },
+  "Sora": { type: "sans", lang: "en", weight: "medium", mood: ["geometric", "futuristic", "clean"], contrast: "low", category: "text" },
+
+  // English Display / Mono
+  "Bebas Neue": { type: "sans", lang: "en", weight: "bold", mood: ["impact", "bold", "condensed"], contrast: "low", category: "display" },
+  "JetBrains Mono": { type: "mono", lang: "en", weight: "medium", mood: ["techy", "code", "modern"], contrast: "low", category: "mono" },
+  "Fira Code": { type: "mono", lang: "en", weight: "medium", mood: ["techy", "code", "friendly"], contrast: "low", category: "mono" },
+  "Space Mono": { type: "mono", lang: "en", weight: "medium", mood: ["techy", "retro", "quirky"], contrast: "low", category: "mono" },
+
+  // Korean Gothic
+  "Noto Sans KR": { type: "sans", lang: "ko", weight: "medium", mood: ["clean", "modern", "neutral"], contrast: "low", category: "text" },
+  "Pretendard": { type: "sans", lang: "ko", weight: "medium", mood: ["clean", "modern", "apple"], contrast: "low", category: "text" },
+  "Spoqa Han Sans Neo": { type: "sans", lang: "ko", weight: "medium", mood: ["clean", "modern", "ui"], contrast: "low", category: "text" },
+  "IBM Plex Sans KR": { type: "sans", lang: "ko", weight: "medium", mood: ["techy", "modern", "ibm"], contrast: "low", category: "text" },
+  "Gothic A1": { type: "sans", lang: "ko", weight: "medium", mood: ["neutral", "versatile", "clean"], contrast: "low", category: "text" },
+
+  // Korean Myeongjo
+  "Noto Serif KR": { type: "serif", lang: "ko", weight: "medium", mood: ["elegant", "classic", "editorial"], contrast: "medium", category: "text" },
+  "Nanum Myeongjo": { type: "serif", lang: "ko", weight: "light", mood: ["classic", "literary", "warm"], contrast: "medium", category: "text" },
+
+  // Korean Special
+  "Nanum Pen Script": { type: "handwriting", lang: "ko", weight: "light", mood: ["casual", "warm", "handwritten"], contrast: "medium", category: "display" },
+  "Gamja Flower": { type: "handwriting", lang: "ko", weight: "light", mood: ["playful", "cute", "casual"], contrast: "medium", category: "display" },
+  "Gowun Batang": { type: "serif", lang: "ko", weight: "light", mood: ["elegant", "modern", "refined"], contrast: "medium", category: "text" },
+  "Gowun Dodum": { type: "sans", lang: "ko", weight: "light", mood: ["soft", "friendly", "rounded"], contrast: "low", category: "text" },
+};
+
+const PAIRING_RULES = [
+  // Serif heading + Sans body
+  { headType: "serif", bodyType: "sans", score: 10, reason: "세리프 헤딩과 산세리프 본문은 가장 클래식한 조합이에요. 대비가 뚜렷해서 시각적 위계가 자연스럽게 만들어집니다." },
+  // Sans heading + Serif body
+  { headType: "sans", bodyType: "serif", score: 8, reason: "모던한 헤딩에 세리프 본문은 읽기 편하면서도 세련된 느낌을 줍니다. 매거진이나 블로그에 잘 어울려요." },
+  // Display + Text
+  { headCategory: "display", bodyCategory: "text", score: 9, reason: "디스플레이 폰트와 텍스트 폰트의 조합은 제목은 임팩트 있게, 본문은 읽기 편하게 만들어줍니다." },
+  // Mono accent
+  { headType: "mono", bodyType: "sans", score: 7, reason: "모노스페이스 폰트를 포인트로 쓰면 테크/코딩 분위기를 낼 수 있어요. 개발 관련 컨텐츠에 잘 맞습니다." },
+];
+
+const USE_CASE_HINTS = {
+  web: { prefer: ["readable", "clean", "modern"], avoid: ["handwriting"], hint: "웹사이트에서는 가독성이 핵심이에요." },
+  app: { prefer: ["clean", "ui", "modern", "geometric"], avoid: ["handwriting", "literary"], hint: "앱 UI에서는 깔끔하고 일관된 폰트가 중요해요." },
+  blog: { prefer: ["readable", "warm", "editorial", "literary"], avoid: [], hint: "블로그/매거진은 긴 글 가독성이 핵심이에요." },
+  brand: { prefer: ["bold", "elegant", "modern", "impact"], avoid: [], hint: "브랜딩에서는 개성 있는 헤딩이 포인트예요." },
+  poster: { prefer: ["bold", "impact", "display", "elegant"], avoid: [], hint: "포스터에서는 시선을 끄는 타이포가 중요해요." },
+};
+
+function getGoogleFontUrl(fontName) {
+  const encoded = fontName.replace(/ /g, '+');
+  return `https://fonts.googleapis.com/css2?family=${encoded}:wght@300;400;500;600;700&display=swap`;
+}
+
+function getPretendardUrl() {
+  return "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css";
+}
+
+function getSpoqaUrl() {
+  return "https://cdn.jsdelivr.net/gh/niceplugin/Spoqa-Han-Sans/css/SpoqaHanSansNeo-subset.css";
+}
+
+function loadFont(fontName) {
+  const id = 'font-' + fontName.replace(/\s/g, '-');
+  if (document.getElementById(id)) return;
+
+  const link = document.createElement('link');
+  link.id = id;
+  link.rel = 'stylesheet';
+
+  if (fontName === 'Pretendard') {
+    link.href = getPretendardUrl();
+  } else if (fontName === 'Spoqa Han Sans Neo') {
+    link.href = getSpoqaUrl();
+  } else {
+    link.href = getGoogleFontUrl(fontName);
+  }
+
+  document.head.appendChild(link);
+}
+
+function scorePairing(selected, candidate, useCase) {
+  const selData = FONT_DATA[selected];
+  const canData = FONT_DATA[candidate];
+  if (!selData || !canData) return 0;
+  if (selected === candidate) return -100;
+
+  let score = 0;
+  const hints = USE_CASE_HINTS[useCase];
+
+  // Type contrast bonus
+  if (selData.type !== canData.type) score += 5;
+  if (selData.type === 'serif' && canData.type === 'sans') score += 3;
+  if (selData.type === 'sans' && canData.type === 'serif') score += 2;
+
+  // Weight contrast
+  if (selData.weight !== canData.weight) score += 2;
+
+  // Mood overlap (some shared mood is good for harmony)
+  const sharedMood = selData.mood.filter(m => canData.mood.includes(m));
+  score += sharedMood.length * 1.5;
+
+  // Cross-language bonus (en heading + ko body or vice versa)
+  if (selData.lang !== canData.lang) score += 4;
+
+  // Use case preference
+  if (hints) {
+    const candidateMoods = canData.mood;
+    hints.prefer.forEach(p => { if (candidateMoods.includes(p)) score += 2; });
+    hints.avoid.forEach(a => { if (candidateMoods.includes(a)) score -= 5; });
+  }
+
+  // Display + text is great
+  if (selData.category === 'display' && canData.category === 'text') score += 3;
+
+  // Avoid two display fonts
+  if (selData.category === 'display' && canData.category === 'display') score -= 3;
+
+  // Avoid two handwriting fonts
+  if (selData.type === 'handwriting' && canData.type === 'handwriting') score -= 10;
+
+  return score;
+}
+
+function generateReason(selected, candidate, useCase) {
+  const selData = FONT_DATA[selected];
+  const canData = FONT_DATA[candidate];
+  const hints = USE_CASE_HINTS[useCase];
+
+  const reasons = [];
+
+  if (selData.type === 'serif' && canData.type === 'sans') {
+    reasons.push("세리프와 산세리프의 대비가 시각적 위계를 만들어줘요.");
+  } else if (selData.type === 'sans' && canData.type === 'serif') {
+    reasons.push("산세리프 헤딩에 세리프 본문은 읽기 편하면서 품격 있는 느낌이에요.");
+  } else if (selData.type === canData.type && selData.type === 'sans') {
+    reasons.push("같은 산세리프끼리도 기하학적 특성이 달라 잘 어울려요.");
+  } else if (selData.type === 'mono') {
+    reasons.push("모노스페이스의 기술적 느낌이 산세리프와 만나 모던한 인상을 줘요.");
+  }
+
+  if (selData.lang !== canData.lang) {
+    reasons.push("영문과 한글의 조합으로 다국어 환경에서도 조화로워요.");
+  }
+
+  const sharedMood = selData.mood.filter(m => canData.mood.includes(m));
+  if (sharedMood.includes("modern")) reasons.push("둘 다 현대적인 성격이라 톤이 통일돼요.");
+  if (sharedMood.includes("elegant")) reasons.push("우아한 분위기가 서로 잘 맞아요.");
+  if (sharedMood.includes("clean")) reasons.push("깔끔한 성격이 잘 어울려요.");
+
+  if (selData.weight === 'bold' && canData.weight !== 'bold') {
+    reasons.push("굵은 헤딩과 가벼운 본문의 무게 대비가 좋아요.");
+  }
+
+  if (hints) reasons.push(hints.hint);
+
+  return reasons.slice(0, 3).join(" ");
+}
+
+function recommend() {
+  const selected = document.getElementById('fontSelect').value;
+  const useCase = document.getElementById('useCase').value;
+  const resultsEl = document.getElementById('results');
+
+  if (!selected) {
+    resultsEl.innerHTML = `<div class="empty-state"><div class="icon">!</div><p>폰트를 먼저 선택해주세요</p></div>`;
+    return;
+  }
+
+  // Show loading
+  resultsEl.innerHTML = `
+    <div class="loading">
+      <div class="loading-dots"><span></span><span></span><span></span></div>
+      <p class="loading-text">최적의 페어링을 분석하고 있어요...</p>
+    </div>`;
+
+  // Simulate AI thinking
+  setTimeout(() => {
+    const allFonts = Object.keys(FONT_DATA);
+    const scored = allFonts
+      .filter(f => f !== selected)
+      .map(f => ({ font: f, score: scorePairing(selected, f, useCase) }))
+      .sort((a, b) => b.score - a.score);
+
+    // Pick top 3 with some diversity
+    const picks = [];
+    const usedTypes = new Set();
+    for (const s of scored) {
+      const data = FONT_DATA[s.font];
+      const key = data.type + '-' + data.lang;
+      if (picks.length < 3 && (!usedTypes.has(key) || picks.length >= 2)) {
+        picks.push(s);
+        usedTypes.add(key);
+      }
+      if (picks.length >= 3) break;
+    }
+
+    // Load fonts
+    loadFont(selected);
+    picks.forEach(p => loadFont(p.font));
+
+    const isKo = FONT_DATA[selected]?.lang === 'ko';
+    const headingSample = isKo
+      ? "좋은 디자인은 보이지 않는 곳에서 시작됩니다"
+      : "Great design is born in the details";
+    const bodySample = isKo
+      ? "타이포그래피는 단순히 글자를 배열하는 것이 아닙니다. 읽는 사람의 경험을 디자인하는 것이죠. 적절한 폰트 조합은 콘텐츠에 생명을 불어넣고, 브랜드의 목소리를 만들어냅니다."
+      : "Typography is not just about arranging letters. It's about designing the reader's experience. The right font pairing breathes life into content and creates a brand's unique voice that resonates with its audience.";
+
+    const labels = ["BEST MATCH", "GREAT PAIR", "ALSO WORKS"];
+
+    resultsEl.innerHTML = picks.map((p, i) => {
+      const reason = generateReason(selected, p.font, useCase);
+      return `
+        <div class="pair-card">
+          <div class="pair-header">
+            <span class="pair-rank">${labels[i]}</span>
+            <div class="pair-names">
+              <span class="font-tag heading">${selected}</span>
+              <span class="pair-plus">+</span>
+              <span class="font-tag body">${p.font}</span>
+            </div>
+          </div>
+          <div class="pair-preview">
+            <div class="preview-heading" style="font-family: '${selected}', serif;">${headingSample}</div>
+            <div class="preview-body" style="font-family: '${p.font}', sans-serif;">${bodySample}</div>
+          </div>
+          <div class="pair-reason">
+            <span class="reason-icon">💡</span>
+            <span class="reason-text">${reason}</span>
+          </div>
+        </div>`;
+    }).join('');
+  }, 800);
+}
+
+// Load Inter for UI
+loadFont('Inter');
+</script>
+
+</body>
+</html>
